@@ -1020,3 +1020,17 @@ body.on-home .toasts { bottom: calc(24px + var(--sab)); }
 /* [stroke-style] */
 .seg-dash .ic { width: 22px; height: 22px; display: inline-flex; }
 .seg-dash .ic svg { width: 22px; height: 22px; }
+
+/* [text-size] text size presets in the selection style popover */
+.seg-tsize .seg-btn { padding: 6px 4px; line-height: 1.1; }
+.seg-tsize .seg-btn b { display: block; font-size: 14px; }
+.tsize-range { margin-top: 2px; }
+.pop-hint { font-size: 11px; color: var(--dim); margin-top: 6px; text-align: center; }
+.pop-hint kbd { font: inherit; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.08); }
+
+/* [tooltips] long-press tooltip bubble (touch) */
+.tip-bubble { position: fixed; z-index: 10000; max-width: min(320px, calc(100vw - 16px)); padding: 7px 11px; border-radius: 10px;
+  background: rgba(20, 22, 40, .96); color: #f2f3ff; font: 500 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .35); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; unicode-bidi: plaintext; text-align: center; }
+.tip-bubble.in { opacity: 1; transform: none; }
+button[title] { -webkit-touch-callout: none; }
