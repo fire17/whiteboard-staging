@@ -6,4 +6,4 @@ Site: https://swhiteboard.akeyo.io (staging, experimental). Stable: https://whit
 
 This branch contains the static GitHub Pages release. Board links use /b/CODE, and ?tv=1 opens the TV view. A custom 404 preserves deep links.
 
-The frontend is served by GitHub Pages; Yjs persistence, WebSocket sync and WebRTC signaling are served separately at https://missing-entered-controversy-art.trycloudflare.com. That backend is currently a Mac-hosted temporary tunnel, not permanent hosting. No board contents are included in this repository.
+The frontend is served by GitHub Pages; Yjs persistence, WebSocket sync and WebRTC signaling are served separately at https://31-97-114-221.sslip.io. That backend is currently a Mac-hosted temporary tunnel, not permanent hosting. No board contents are included in this repository.
