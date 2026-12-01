@@ -545,7 +545,10 @@ body.on-home .toasts { bottom: calc(24px + var(--sab)); }
 .empty-hint .eh-art { width: 84px; height: 84px; opacity: 0.85; }
 .empty-hint b { font-size: 22px; font-weight: 750; }
 .empty-hint span { font-size: 15px; }
-.empty-hint .eh-invite { pointer-events: auto; margin-top: 6px; }
+.empty-hint .eh-invite { margin-top: 6px; }
+/* the invite button is clickable ONLY while the empty-board hint is actually shown (owner ACF38ED0: an invisible
+   button kept opening the QR from the middle of a drawn board) */
+.board.ready.is-empty .empty-hint .eh-invite { pointer-events: auto; }
 
 /* remote cursors */
 .cursors { position: absolute; inset: 0; pointer-events: none; }
