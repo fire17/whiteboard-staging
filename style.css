@@ -1092,9 +1092,17 @@ body:has(.popover.sheet) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
 .popover.dock .swatch.custom .cs-t { display: none; }
 .popover.dock .width-preview { display: none; }
 .popover.dock .range-row { padding: 0 6px; }
-.popover.dock .seg-btn { min-height: 44px; flex-direction: row; gap: 6px; padding: 4px 6px; }
+.popover.dock .seg-btn { min-height: 44px; flex-direction: row; gap: 6px; padding: 2px 6px; }
+.popover.dock .range { height: 28px; }
 .popover.dock .seg-tsize .seg-btn { flex-direction: column; gap: 0; }
-.popover.dock .toggle-row { flex: 1 1 100%; min-height: 44px; padding: 4px 8px; gap: 10px; font-size: 13.5px; } /* one toggle per row: the pill never runs into a label */
+/* toggles (Fill, Hand-drawn) share one compact row, each half its own box: the label wraps inside its half, the pill
+   never runs into it, and the whole style panel fits under the 40vh cap without scrolling */
+.popover.dock .toggle-row { flex: 1 1 calc(50% - 6px); min-width: 0; min-height: 44px; padding: 4px 6px; gap: 8px; font-size: 12.5px; line-height: 1.15; }
+.popover.dock .toggle-row > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+/* a docked panel that still has to scroll (e.g. text + shapes selected) fades out at the edge with more below/above */
+.popover.dock.more-b { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 36px); mask-image: linear-gradient(to top, transparent 0, #000 36px); }
+.popover.dock.more-t { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36px); mask-image: linear-gradient(to bottom, transparent 0, #000 36px); }
+.popover.dock.more-t.more-b { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); }
 .popover.dock .pop-hint { display: none; }
 .popover.dock .pop-tools { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
 .popover.dock .pop-tool { min-height: 52px; gap: 2px; font-size: 11px; }
@@ -1107,3 +1115,14 @@ body:has(.popover.sheet) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
 .popover.dock .z-item small { display: none; }
 /* cycle 5: toasts are touch-through on every device; only their action button / link (undo, reload...) takes taps */
 .toast button, .toast a { pointer-events: auto; }
+/* cycle 5b (phones) */
+/* the dock's two toggles show the Hebrew label only; the bilingual text stays in aria-label / title */
+.popover.dock .toggle-row .tg-en { display: none; }
+/* modal close (x) was 43px wide after the -8px margin: a full 44px target on touch */
+@media (pointer: coarse) { .modal-x { min-width: 44px; min-height: 44px; } }
+/* "Me" colour picker: 38px swatches -> 44px on touch (same 5-per-row grid) */
+@media (pointer: coarse) { .swatches.people .swatch { width: 44px; height: 44px; } }
+/* a bottom sheet that scrolls (the ⋯ menu on a phone) shows "more below": a sticky fade in the sheet's own colour
+   (a mask would let the toolbar underneath show through the sheet's bottom edge) */
+.popover.sheet.more-b::after { content: ""; position: sticky; bottom: calc(-14px - var(--sab)); display: block; height: 56px; margin-top: -56px;
+  background: linear-gradient(to bottom, rgba(23, 26, 51, 0), rgba(23, 26, 51, 0.97) 75%); pointer-events: none; }
