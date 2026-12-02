@@ -1070,3 +1070,39 @@ button[title] { -webkit-touch-callout: none; }
 /* 4. a toast must never sit on top of an open bottom sheet's rows (phones): while a sheet is open, toasts move to
       the top of the screen, under the top bar, where nothing interactive is covered. */
 body:has(.popover.sheet) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
+
+/* ------------------------------------------------------------ cycle 5 mobile polish (owner ACB5F8BD) */
+/* phones: tool / selection options dock just above the bottom bars as a short full-width panel (ui.js popover 'dock');
+   compact rows, no floating box over the middle of the board. Desktop popovers are untouched (no .dock there). */
+.popover.dock {
+  left: calc(8px + var(--sal)) !important; right: calc(8px + var(--sar)); top: auto !important;
+  width: auto; min-width: 0; max-width: none;
+  padding: 8px 10px; border-radius: 18px;
+  transform-origin: 50% 100%; transform: translateY(10px);
+}
+.popover.dock.in { transform: none; }
+.popover.dock .pop-style, .popover.dock .pop-group { width: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.popover.dock .pop-style > *, .popover.dock .pop-group > * { flex: 1 1 100%; min-width: 0; }
+.popover.dock .pop-label { margin: 2px 4px 4px; }
+.popover.dock .pop-style > .pop-label:first-child:not(:last-child) + .pop-label { display: none; } /* "Color" under the selection title */
+.popover.dock .swatches { display: flex; gap: 6px; padding: 6px 6px 8px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.popover.dock .swatches::-webkit-scrollbar { display: none; }
+.popover.dock .swatch.big { flex: none; width: 44px; height: 44px; }
+.popover.dock .pop-style .swatch.custom { width: 44px; padding: 0; border-radius: 50%; }
+.popover.dock .swatch.custom .cs-t { display: none; }
+.popover.dock .width-preview { display: none; }
+.popover.dock .range-row { padding: 0 6px; }
+.popover.dock .seg-btn { min-height: 44px; flex-direction: row; gap: 6px; padding: 4px 6px; }
+.popover.dock .seg-tsize .seg-btn { flex-direction: column; gap: 0; }
+.popover.dock .toggle-row { flex: 1 1 40%; min-height: 44px; padding: 4px 8px; gap: 8px; font-size: 13.5px; white-space: nowrap; }
+.popover.dock .pop-hint { display: none; }
+.popover.dock .pop-tools { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
+.popover.dock .pop-tool { min-height: 52px; gap: 2px; font-size: 11px; }
+.popover.dock .pop-tool .ic { width: 22px; height: 22px; }
+.popover.dock .sel-align { grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px; }
+.popover.dock .sel-align button { min-height: 52px; padding: 4px 2px; font-size: 10.5px; }
+.popover.dock .sel-align button small { display: none; }
+.popover.dock .z-pop { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; }
+.popover.dock .z-pop .pop-label { grid-column: 1 / -1; }
+.popover.dock .z-item small { display: none; }
+body:has(.popover.dock) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
