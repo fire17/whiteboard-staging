@@ -316,11 +316,28 @@ function fillPanel (id) {
   const kv = $('pkv'); kv.textContent = ''
   for (const [k, v] of rows) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = String(v); kv.append(dt, dd) }
   const pa = $('pa'); pa.textContent = ''
-  const zb = document.createElement('button'); zb.type = 'button'; zb.textContent = '🔍 זום'; zb.onclick = () => zoomInto(b); pa.append(zb)
+  const zb = document.createElement('button'); zb.type = 'button'; zb.textContent = '🔍 זום'; zb.onclick = () => { if (!zoomInto(b)) closePanel() }; pa.append(zb)
 }
 function openPanel (id) { selected = id; fillPanel(id); $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false'); wake() }
 function closePanel () { selected = null; $('panel').classList.remove('open'); $('panel').setAttribute('aria-hidden', 'true'); wake() }
-function zoomInto (b) { host.zoomTo({ x: b.x - b.r * 2.2, y: b.y - b.r * 2.2, w: b.r * 4.4, h: b.r * 4.4 }, reduce ? 0 : 520) }
+// zoom so the bubble AND its info panel are both in view (CouchTV reviews f13290e1 + 0812a2fe): on wide cards the panel
+// sits at the card's inline-end edge, so the rect stretches to cover it, but only while the stretched rect stays ≤ 55% of
+// the card width (so it really zooms). Otherwise zoom on the bubble alone. Returns true when the panel is in the rect;
+// callers close the panel when it is not. On a phone (≤ 520) the panel is a bottom sheet and always counts as in view.
+const ZOOM_MAX_FRAC = 0.55
+function zoomRect (b) {
+  const pad = b.r * 2.2
+  const tight = { x: b.x - pad, y: b.y - pad, w: pad * 2, h: pad * 2 }
+  if (W <= 520) return { rect: tight, panel: true }
+  const pw = $('panel').getBoundingClientRect().width || 320
+  const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+  let x0 = tight.x; let x1 = tight.x + tight.w
+  if (rtl) { x0 = Math.min(x0, 10); x1 = Math.max(x1, pw + 30) } else { x1 = Math.max(x1, W - 10); x0 = Math.min(x0, W - pw - 30) }
+  if (x1 - x0 > ZOOM_MAX_FRAC * W) return { rect: tight, panel: false }
+  const y0 = Math.min(tight.y, 56); const y1 = Math.max(tight.y + tight.h, Math.min(H - 10, 56 + Math.max(260, pw)))
+  return { rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, panel: true }
+}
+function zoomInto (b) { const z = zoomRect(b); host.zoomTo(z.rect, reduce ? 0 : 520); return z.panel }
 
 let downAt = 0; let downPos = null; let lastTap = { t: 0, id: null }
 cv.addEventListener('pointerdown', e => {
@@ -338,7 +355,7 @@ cv.addEventListener('pointerup', e => {
   const b = drag; drag = null; wake()
   if (moved || !b) { if (!b && !moved && selected) closePanel(); return }
   const now = performance.now()
-  if (lastTap.id === b.g.id && now - lastTap.t < 320) { lastTap = { t: 0, id: null }; zoomInto(b); openPanel(b.g.id); return }
+  if (lastTap.id === b.g.id && now - lastTap.t < 320) { lastTap = { t: 0, id: null }; if (zoomInto(b)) openPanel(b.g.id); else closePanel(); return }
   lastTap = { t: now, id: b.g.id }; openPanel(b.g.id)
 })
 $('px').onclick = closePanel
