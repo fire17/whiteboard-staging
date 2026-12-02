@@ -198,6 +198,8 @@ function applyDelta (d) {
   after()
 }
 function after () {
+  // sizes depend on the crowd (B.size): recompute once every insert/remove of this batch is done (CouchTV review)
+  for (const b of B.values()) b.tr = radius(b.g)
   $('empty').style.display = B.size ? 'none' : ''
   $('n').textContent = B.size; $('nw').textContent = [...B.values()].filter(b => b.g.level === 'working').length
   retarget(); if (selected) fillPanel(selected); wake()
