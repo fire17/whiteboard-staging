@@ -13,7 +13,7 @@
  *                activates immediately (skipWaiting + clients.claim) instead of waiting for every tab to close.
  */
 
-const CACHE_VERSION = 'pages-20261202T100741223Z';
+const CACHE_VERSION = 'pages-20261202T132206866Z';
 const CACHE = `swhiteboard-shell-${CACHE_VERSION}`;
 const CACHE_PREFIX = 'swhiteboard-shell-';
 
@@ -93,6 +93,9 @@ async function shellFallback() {
 }
 
 async function handleNavigate(event) {
+  // [apps] an app card's page (an iframe navigation under /apps/) is NOT the shell: network-first under its own key
+  const nurl = new URL(event.request.url);
+  if (nurl.pathname.startsWith('/apps/')) return handleAppPage(event, nurl);
   try {
     const preload = event.preloadResponse ? await event.preloadResponse : null;
     const res = preload || (await Promise.race([fetch(event.request), timeout(NAV_TIMEOUT_MS)]));
@@ -107,7 +110,18 @@ async function handleNavigate(event) {
   }
 }
 
-const SHELL_FRESH = new Set(['/app.js', '/style.css', '/release.js', '/index.html', '/manifest.webmanifest']);
+async function handleAppPage(event, url) {
+  const cache = await caches.open(CACHE);
+  const key = url.pathname + url.search;
+  try {
+    const res = await Promise.race([fetch(event.request), timeout(NAV_TIMEOUT_MS)]);
+    if (res && res.ok && res.type === 'basic') event.waitUntil(cache.put(key, res.clone()).catch(() => {}));
+    if (res) return res;
+  } catch {}
+  return (await cache.match(key)) || new Response('', { status: 504, statusText: 'offline' });
+}
+
+const SHELL_FRESH = new Set(['/app.js', '/style.css', '/release.js', '/index.html', '/manifest.webmanifest', '/apps/_host.js']);
 async function handleShell(event, url) {
   const cache = await caches.open(CACHE);
   try {
