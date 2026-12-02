@@ -138,7 +138,7 @@ body.on-home { overflow-y: auto; }
 body.on-home .toasts { bottom: calc(24px + var(--sab)); }
 .on-tv .toasts { bottom: auto; top: 24px; }
 .toast {
-  pointer-events: auto;
+  pointer-events: none; /* a toast over the board never swallows a pan or tap; only its action button is touchable */
   display: flex; align-items: center; gap: 12px;
   max-width: 100%;
   padding: 11px 16px;
@@ -1085,8 +1085,8 @@ body:has(.popover.sheet) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
 .popover.dock .pop-style > *, .popover.dock .pop-group > * { flex: 1 1 100%; min-width: 0; }
 .popover.dock .pop-label { margin: 2px 4px 4px; }
 .popover.dock .pop-style > .pop-label:first-child:not(:last-child) + .pop-label { display: none; } /* "Color" under the selection title */
-.popover.dock .swatches { display: flex; gap: 6px; padding: 6px 6px 8px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
-.popover.dock .swatches::-webkit-scrollbar { display: none; }
+/* all 8 colours + the custom picker stay visible: they wrap to a second row instead of hiding off-screen */
+.popover.dock .swatches { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 4px 8px; }
 .popover.dock .swatch.big { flex: none; width: 44px; height: 44px; }
 .popover.dock .pop-style .swatch.custom { width: 44px; padding: 0; border-radius: 50%; }
 .popover.dock .swatch.custom .cs-t { display: none; }
@@ -1094,7 +1094,7 @@ body:has(.popover.sheet) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
 .popover.dock .range-row { padding: 0 6px; }
 .popover.dock .seg-btn { min-height: 44px; flex-direction: row; gap: 6px; padding: 4px 6px; }
 .popover.dock .seg-tsize .seg-btn { flex-direction: column; gap: 0; }
-.popover.dock .toggle-row { flex: 1 1 40%; min-height: 44px; padding: 4px 8px; gap: 8px; font-size: 13.5px; white-space: nowrap; }
+.popover.dock .toggle-row { flex: 1 1 100%; min-height: 44px; padding: 4px 8px; gap: 10px; font-size: 13.5px; } /* one toggle per row: the pill never runs into a label */
 .popover.dock .pop-hint { display: none; }
 .popover.dock .pop-tools { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
 .popover.dock .pop-tool { min-height: 52px; gap: 2px; font-size: 11px; }
@@ -1105,4 +1105,5 @@ body:has(.popover.sheet) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
 .popover.dock .z-pop { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; }
 .popover.dock .z-pop .pop-label { grid-column: 1 / -1; }
 .popover.dock .z-item small { display: none; }
-body:has(.popover.dock) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
+/* cycle 5: toasts are touch-through on every device; only their action button / link (undo, reload...) takes taps */
+.toast button, .toast a { pointer-events: auto; }
