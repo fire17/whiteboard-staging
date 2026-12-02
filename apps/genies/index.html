@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🫧 Genies</title>
+<style>
+  :root {
+    --bg0: #070b1a; --bg1: #0d1430; --fg: #eef1ff; --dim: #9aa3c7; --line: rgba(148,163,255,.16);
+    --glass: rgba(18,24,54,.72); --glass-hi: rgba(28,36,78,.86);
+    --working: #22c55e; --waiting: #f59e0b; --idle: #60a5fa; --asleep: #64748b;
+  }
+  :root[data-theme="light"] {
+    --bg0: #eef2ff; --bg1: #f8faff; --fg: #141832; --dim: #555d84; --line: rgba(40,50,120,.14);
+    --glass: rgba(255,255,255,.78); --glass-hi: rgba(255,255,255,.94);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--fg);
+    font: 13px/1.35 system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", sans-serif;
+    background: radial-gradient(120% 90% at 50% -10%, var(--bg1), var(--bg0)); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .bar { position: absolute; top: 10px; inset-inline: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; z-index: 3; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .seg { display: inline-flex; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 3px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .seg button { all: unset; cursor: pointer; padding: 6px 11px; border-radius: 9px; color: var(--dim); font-weight: 600; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: rgba(139,92,246,.28); color: var(--fg); box-shadow: inset 0 0 0 1px rgba(167,139,250,.5); }
+  .seg button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }
+  .search { flex: 1 1 140px; min-width: 120px; max-width: 260px; background: var(--glass); border: 1px solid var(--line); border-radius: 12px;
+    color: var(--fg); padding: 8px 12px; font: inherit; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .search::placeholder { color: var(--dim); }
+  .stat { margin-inline-start: auto; color: var(--dim); background: var(--glass); border: 1px solid var(--line); border-radius: 12px;
+    padding: 7px 11px; white-space: nowrap; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .stat b { color: var(--fg); font-weight: 700; }
+  .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--asleep); margin-inline-end: 6px; vertical-align: 1px; transition: background .4s, box-shadow .4s; }
+  .live-dot.on { background: var(--working); box-shadow: 0 0 0 3px rgba(34,197,94,.22); }
+  .tip { position: absolute; z-index: 4; pointer-events: none; background: var(--glass-hi); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 11px; min-width: 150px; max-width: 240px; box-shadow: 0 10px 30px rgba(0,0,0,.35); opacity: 0; transform: translateY(4px);
+    transition: opacity .14s, transform .14s; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .tip.show { opacity: 1; transform: none; }
+  .tip .n { font-weight: 700; font-size: 14px; }
+  .tip .m { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .panel { position: absolute; z-index: 5; top: 56px; bottom: 10px; inset-inline-end: 10px; width: min(320px, calc(100% - 20px));
+    background: var(--glass-hi); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto;
+    box-shadow: 0 18px 50px rgba(0,0,0,.4); transform: translateX(calc(-1 * (100% + 20px))); transition: transform .32s cubic-bezier(.2,.8,.2,1);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  :root[dir="ltr"] .panel { transform: translateX(calc(100% + 20px)); }
+  .panel.open { transform: none !important; }
+  .panel .hd { display: flex; align-items: center; gap: 10px; }
+  .panel .ic { font-size: 34px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+  .panel .tt { font-weight: 800; font-size: 17px; }
+  .panel .cat { color: var(--dim); font-size: 12px; }
+  .panel .x { all: unset; cursor: pointer; margin-inline-start: auto; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--dim); }
+  .panel .x:hover { background: rgba(148,163,255,.14); color: var(--fg); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; margin: 12px 0 6px; }
+  dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 10px 0 0; }
+  dl.kv dt { color: var(--dim); }
+  dl.kv dd { margin: 0; overflow-wrap: anywhere; }
+  .panel .act { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .panel .act button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 10px; background: rgba(139,92,246,.2); border: 1px solid rgba(167,139,250,.45); font-weight: 600; }
+  .panel .act button:hover { background: rgba(139,92,246,.38); }
+  .hint { position: absolute; bottom: 10px; inset-inline-start: 10px; z-index: 3; color: var(--dim); font-size: 12px; background: var(--glass);
+    border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; pointer-events: none; transition: opacity .6s; }
+  .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); text-align: center; z-index: 2; pointer-events: none; }
+  .empty .bub { font-size: 42px; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { .empty .bub { animation: none; } .panel, .tip { transition: none; } }
+  @media (max-width: 520px) {
+    .stat { display: none; } .seg button { padding: 6px 8px; }
+    /* phone: the info panel is a bottom sheet, not a side panel that covers everything */
+    .panel { top: auto; bottom: 0; inset-inline: 0; width: auto; max-height: 46%; border-radius: 18px 18px 0 0;
+      transform: translateY(105%) !important; padding: 12px 14px 16px; }
+    .panel.open { transform: none !important; }
+    .panel::before { content: ""; display: block; width: 38px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 10px; }
+    .panel .ic { font-size: 28px; } .panel .tt { font-size: 15px; }
+    dl.kv { grid-template-columns: auto 1fr auto 1fr; gap: 4px 10px; font-size: 12px; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Genie bubbles" role="img"></canvas>
+<div class="bar">
+  <div class="seg" role="group" aria-label="View">
+    <button type="button" data-view="float" aria-pressed="true">🫧 מרחפות</button>
+    <button type="button" data-view="pool" aria-pressed="false">🌊 בריכה</button>
+    <button type="button" data-view="order" aria-pressed="false">🗂️ מסודר</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="חיפוש ג׳יני…" aria-label="Search genies" autocomplete="off">
+  <div class="stat" id="stat"><span class="live-dot" id="ld"></span><b id="n">0</b> ג׳ינים · <b id="nw">0</b> עובדים</div>
+</div>
+<div class="tip" id="tip" role="tooltip"><div class="n" id="tn"></div><div class="m" id="tm"></div></div>
+<aside class="panel" id="panel" aria-live="polite" aria-hidden="true">
+  <div class="hd"><div class="ic" id="pi"></div><div><div class="tt" id="pt"></div><div class="cat" id="pc"></div></div>
+    <button class="x" id="px" type="button" aria-label="Close">✕</button></div>
+  <div class="pill" id="pl"></div>
+  <dl class="kv" id="pkv"></dl>
+  <div class="act" id="pa"></div>
+</aside>
+<div class="empty" id="empty"><div><div class="bub">🫧</div><div>מחכה לג׳ינים…</div></div></div>
+<div class="hint" id="hint">לחיצה = מידע · דאבל קליק = זום · גרירה מזיזה בועה</div>
+
+<script type="module">
+// 🫧 Genie bubbles: an APP card page (observatory). Draws and animates locally; only DATA comes over the bus
+// (board:<CODE>:genies: a chunked snapshot + small deltas, need-snapshot for late joiners).
+// Never receives or shows group links, phone numbers or message text (the feed is allow-listed on the agent side).
+import { connect } from '/apps/_host.js'
+
+const $ = id => document.getElementById(id)
+const cv = $('cv'); const g = cv.getContext('2d')
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const LV = { working: { y: 0.16, c: '--working', he: '⚡ עובד עכשיו', s: 1.0 }, waiting: { y: 0.34, c: '--waiting', he: '⏳ מחכה לך', s: 0.92 },
+  idle: { y: 0.58, c: '--idle', he: '💤 פנוי', s: 0.82 }, asleep: { y: 0.84, c: '--asleep', he: '🌙 ישן', s: 0.7 } }
+const CATS = { system: '#8b5cf6', genies: '#22d3ee', people: '#f472b6', mags: '#eab308', creative: '#fb923c', life: '#34d399', apps: '#94a3b8' }
+const CAT_ORDER = ['system', 'genies', 'people', 'mags', 'creative', 'life', 'apps']
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888'
+const ago = s => s == null ? '—' : s < 60 ? 'עכשיו' : s < 3600 ? `לפני ${Math.round(s / 60)} דק׳` : s < 86400 ? `לפני ${Math.round(s / 3600)} שע׳` : `לפני ${Math.round(s / 86400)} ימים`
+const hebrew = s => /[֐-׿]/.test(s)
+
+let W = 0; let H = 0; let DPR = 1
+let view = 'float'; let query = ''; let categories = {}
+const B = new Map() // id -> bubble { g (data), x, y, vx, vy, r, tr, tx, ty, glow, born, flash }
+let hover = null; let selected = null; let drag = null
+let running = false; let visible = true; let lastT = 0; let calm = 0
+const particles = []
+
+function resize () {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0)
+  for (const b of B.values()) b.tr = radius(b.g); retarget(); wake()
+}
+
+// size scales with how many genies share the card: 176 bubbles must fit without crushing each other
+function radius (d) {
+  const m = Number(d.members) || 0; const n = Math.max(1, B.size)
+  const fit = Math.sqrt((W * (H - 60) * 0.42) / (Math.PI * n)) // ~42% of the area covered on average
+  const base = Math.max(9, Math.min(fit, Math.min(W, H) / 22))
+  return base * (LV[d.level] || LV.asleep).s * (1 + Math.min(0.3, Math.log2(1 + m) * 0.07))
+}
+
+// target positions per view (float = no target, just drift + soft collisions)
+function retarget () {
+  const list = [...B.values()]
+  if (view === 'pool') {
+    // each level gets a band sized to how many bubbles it holds (asleep is the crowd), packed left→right in rows
+    const order = ['working', 'waiting', 'idle', 'asleep']; const by = Object.fromEntries(order.map(k => [k, list.filter(b => (b.g.level || 'asleep') === k)]))
+    const top = 64; const usable = H - top - 18
+    const rowsOf = k => { const r = by[k][0] ? by[k][0].tr : 12; const per = Math.max(1, Math.floor((W - 40) / (r * 2 + 6))); return { per, rows: Math.max(1, Math.ceil(by[k].length / per)), r } }
+    const need = order.map(k => (by[k].length ? rowsOf(k).rows * (rowsOf(k).r * 2 + 8) + 26 : 0)); const total = need.reduce((a, b) => a + b, 0) || 1
+    const k = Math.min(1, usable / total); let y = top
+    order.forEach((lvk, i) => {
+      const L = LV[lvk]; L.bandTop = y; const h = need[i] * Math.max(k, 0.6); const { per, r } = rowsOf(lvk)
+      by[lvk].forEach((b, j) => { const row = Math.floor(j / per); const col = j % per; const inRow = Math.min(per, by[lvk].length - row * per)
+        const span = inRow * (r * 2 + 6); b.tx = (W - span) / 2 + col * (r * 2 + 6) + r; b.ty = y + 22 + r + row * (r * 2 + 8) * Math.max(k, 0.6) })
+      y += h
+    })
+  } else if (view === 'order') {
+    const cats = CAT_ORDER.filter(c => list.some(b => b.g.category === c))
+    const cols = Math.ceil(Math.sqrt(cats.length * (W / Math.max(1, H)))) || 1; const rows = Math.ceil(cats.length / cols)
+    const cw = W / cols; const ch = (H - 60) / rows
+    cats.forEach((c, i) => {
+      const cx = (i % cols + 0.5) * cw; const cy = 60 + (Math.floor(i / cols) + 0.5) * ch
+      const mine = list.filter(b => b.g.category === c)
+      mine.forEach((b, k) => { const a = k * 2.399963; const rr = Math.sqrt(k + 0.5) * b.tr * 1.05; b.tx = cx + Math.cos(a) * rr; b.ty = cy + Math.sin(a) * rr * 0.92 })
+    })
+  } else { for (const b of list) { b.tx = null; b.ty = null } }
+}
+
+function upsert (d) {
+  let b = B.get(d.id)
+  if (!b) {
+    b = { g: d, x: W * (0.15 + Math.random() * 0.7), y: H * (0.25 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, r: 2, tr: radius(d), tx: null, ty: null, glow: 0, born: performance.now(), flash: 0 }
+    B.set(d.id, b)
+  } else {
+    const woke = d.level === 'working' && b.g.level !== 'working'
+    b.g = d; b.tr = radius(d)
+    if (woke) { b.flash = 1; burst(b) }
+  }
+}
+
+function burst (b) {
+  if (reduce) return
+  const col = css('--working')
+  for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2; const v = 40 + Math.random() * 90; particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col }) }
+}
+
+function applySnapshot (s) {
+  if (!s || !Array.isArray(s.genies)) return
+  if (s.categories) categories = s.categories
+  const ids = new Set(s.genies.map(d => d.id))
+  for (const id of [...B.keys()]) if (!ids.has(id)) B.delete(id)
+  for (const d of s.genies) upsert(d)
+  after()
+}
+function applyDelta (d) {
+  for (const x of [...(d.added || []), ...(d.changed || [])]) upsert(x)
+  for (const id of d.gone || []) { B.delete(id); if (selected === id) closePanel() }
+  after()
+}
+function after () {
+  $('empty').style.display = B.size ? 'none' : ''
+  $('n').textContent = B.size; $('nw').textContent = [...B.values()].filter(b => b.g.level === 'working').length
+  retarget(); if (selected) fillPanel(selected); wake()
+}
+
+// ---- physics + render
+function step (dt) {
+  const list = [...B.values()]; let energy = 0
+  for (const b of list) {
+    b.r += (b.tr - b.r) * Math.min(1, dt * 6)
+    if (b === drag) continue
+    if (b.tx != null) { const s = view === 'pool' ? 7 : 9; b.vx += (b.tx - b.x) * s * dt; b.vy += (b.ty - b.y) * s * dt }
+    else if (b.ty != null) { b.vy += (b.ty - b.y) * 7 * dt; b.vx += (W / 2 - b.x) * 0.06 * dt }
+    else if (!reduce) { const t = (performance.now() + b.born) / 1000; b.vx += Math.sin(t * 0.37 + b.born) * 6 * dt; b.vy += Math.cos(t * 0.29 + b.born * 1.3) * 6 * dt; b.vy += (H * 0.55 - b.y) * 0.02 * dt }
+    b.vx *= Math.pow(0.12, dt); b.vy *= Math.pow(0.12, dt)
+    b.x += b.vx * dt; b.y += b.vy * dt
+    const pad = b.r + 4; const top = 54 + b.r
+    if (b.x < pad) { b.x = pad; b.vx = Math.abs(b.vx) * 0.4 } if (b.x > W - pad) { b.x = W - pad; b.vx = -Math.abs(b.vx) * 0.4 }
+    if (b.y < top) { b.y = top; b.vy = Math.abs(b.vy) * 0.4 } if (b.y > H - pad) { b.y = H - pad; b.vy = -Math.abs(b.vy) * 0.4 }
+    b.glow += ((b === hover || b.g.id === selected ? 1 : 0) - b.glow) * Math.min(1, dt * 10)
+    b.flash = Math.max(0, b.flash - dt * 0.6)
+    energy += b.vx * b.vx + b.vy * b.vy
+  }
+  // soft collisions (n is small: 176)
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const a = list[i]; const c = list[j]; const dx = c.x - a.x; const dy = c.y - a.y; const min = a.r + c.r + 3
+    const d2 = dx * dx + dy * dy
+    if (d2 < min * min && d2 > 0.01) { const d = Math.sqrt(d2); const push = (min - d) * 0.5; const ux = dx / d; const uy = dy / d
+      if (a !== drag) { a.x -= ux * push; a.y -= uy * push } if (c !== drag) { c.x += ux * push; c.y += uy * push } }
+  }
+  for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt * 1.4; if (p.life <= 0) particles.splice(i, 1) }
+  return energy / Math.max(1, list.length) + particles.length * 100
+}
+
+function drawBubble (b, now) {
+  const d = b.g; const lv = LV[d.level] || LV.asleep; const cat = CATS[d.category] || CATS.apps; const lvc = css(lv.c)
+  const dim = query && !(`${d.label} ${d.id} ${d.project || ''}`.toLowerCase().includes(query)) ? 0.16 : 1
+  const breathe = reduce || d.level === 'asleep' ? 0 : Math.sin(now / 900 + b.born) * (d.level === 'working' ? 1.6 : 0.8)
+  const r = b.r + breathe + b.glow * 3
+  g.save(); g.globalAlpha = dim * (d.level === 'asleep' ? 0.62 : 1)
+  if (d.level === 'working' || b.flash > 0) {
+    g.shadowColor = lvc; g.shadowBlur = 18 + 14 * b.flash + (reduce ? 0 : 6 * Math.sin(now / 420 + b.born))
+  }
+  const grd = g.createRadialGradient(b.x - r * 0.35, b.y - r * 0.4, r * 0.1, b.x, b.y, r)
+  grd.addColorStop(0, 'rgba(255,255,255,.34)'); grd.addColorStop(0.45, cat + '55'); grd.addColorStop(1, cat + '22')
+  g.beginPath(); g.arc(b.x, b.y, r, 0, Math.PI * 2); g.fillStyle = grd; g.fill()
+  g.shadowBlur = 0; g.lineWidth = 2 + b.glow * 1.5; g.strokeStyle = lvc; g.stroke()
+  // specular highlight
+  g.beginPath(); g.ellipse(b.x - r * 0.38, b.y - r * 0.45, r * 0.28, r * 0.14, -0.6, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill()
+  g.font = `${Math.round(r * 0.95)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.icon || '🫧', b.x, b.y + r * 0.04)
+  // names only where they fit: never for the asleep crowd unless hovered/selected/searched; always when big enough
+  const named = b.glow > 0.2 || (query && dim === 1) || (d.level !== 'asleep' && r > 15) || r > 26
+  if (named) {
+    const name = d.label.length > 14 ? d.label.slice(0, 13) + '…' : d.label
+    g.font = '600 11px system-ui, sans-serif'; g.direction = hebrew(name) ? 'rtl' : 'ltr'
+    g.fillStyle = css('--fg'); g.globalAlpha *= 0.85 + 0.15 * b.glow; g.fillText(name, b.x, b.y + r + 11)
+  }
+  g.restore()
+}
+
+function drawOverlay () {
+  if (view === 'pool') {
+    g.save(); g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'right'; g.direction = 'rtl'
+    for (const [k, lv] of Object.entries(LV)) {
+      if (lv.bandTop == null || ![...B.values()].some(b => (b.g.level || 'asleep') === k)) continue
+      const y = lv.bandTop; g.strokeStyle = css(lv.c) + '33'; g.setLineDash([4, 8]); g.beginPath(); g.moveTo(10, y); g.lineTo(W - 10, y); g.stroke()
+      g.fillStyle = css(lv.c); g.globalAlpha = 0.85; g.fillText(lv.he, W - 14, y + 14); g.globalAlpha = 1
+    }
+    g.restore()
+  } else if (view === 'order') {
+    const list = [...B.values()]; g.save(); g.textAlign = 'center'; g.font = '700 13px system-ui, sans-serif'
+    for (const c of CAT_ORDER) {
+      const mine = list.filter(b => b.g.category === c); if (!mine.length) continue
+      const cx = mine.reduce((s, b) => s + (b.tx ?? b.x), 0) / mine.length; const top = Math.min(...mine.map(b => (b.ty ?? b.y) - b.r))
+      const lab = (categories[c] && categories[c].he) || c; g.direction = hebrew(lab) ? 'rtl' : 'ltr'
+      g.fillStyle = CATS[c]; g.globalAlpha = 0.9; g.fillText(`${lab} · ${mine.length}`, cx, Math.max(70, top - 12))
+    }
+    g.restore()
+  }
+}
+
+function frame (t) {
+  if (!running) return
+  const dt = Math.min(0.05, (t - (lastT || t)) / 1000); lastT = t
+  const energy = step(dt)
+  g.clearRect(0, 0, W, H); drawOverlay()
+  const order = [...B.values()].sort((a, b) => (a.glow - b.glow) || (a.r - b.r))
+  for (const b of order) drawBubble(b, t)
+  for (const p of particles) { g.globalAlpha = Math.max(0, p.life); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, 2.2, 0, Math.PI * 2); g.fill() }
+  g.globalAlpha = 1
+  // sleep at rest (no drift in reduced motion / pool / order once settled)
+  const settling = energy > 0.8 || drag || particles.length || [...B.values()].some(b => Math.abs(b.tr - b.r) > 0.3 || b.flash > 0.01)
+  const drifting = view === 'float' && !reduce
+  calm = settling || drifting ? 0 : calm + dt
+  if (!visible || calm > 0.6) { running = false; return }
+  requestAnimationFrame(frame)
+}
+function wake () { if (!running && visible) { running = true; lastT = 0; calm = 0; requestAnimationFrame(frame) } }
+
+// ---- interaction
+function hit (x, y) { let best = null; for (const b of B.values()) { const dx = x - b.x; const dy = y - b.y; if (dx * dx + dy * dy <= b.r * b.r && (!best || b.r < best.r)) best = b } return best }
+function showTip (b, x, y) {
+  const tip = $('tip'); if (!b) { tip.classList.remove('show'); return }
+  const d = b.g; $('tn').textContent = `${d.icon} ${d.label}`
+  $('tm').textContent = `${(LV[d.level] || LV.asleep).he} · ${(categories[d.category] && categories[d.category].he) || d.category} · ${ago(d.groupAgeSec)}`
+  tip.style.left = Math.min(W - 250, x + 14) + 'px'; tip.style.top = Math.min(H - 70, y + 14) + 'px'; tip.classList.add('show')
+}
+function fillPanel (id) {
+  const b = B.get(id); if (!b) return closePanel(); const d = b.g; const lv = LV[d.level] || LV.asleep
+  $('pi').textContent = d.icon; $('pt').textContent = d.label; $('pc').textContent = (categories[d.category] && categories[d.category].he) || d.category
+  const pl = $('pl'); pl.textContent = lv.he; pl.style.background = css(lv.c) + '26'; pl.style.color = css(lv.c)
+  const rows = [['פרויקט', d.project || '—'], ['מכונה', d.host || '—'], ['חברים בקבוצה', d.members ?? '—'], ['פעילות בקבוצה', ago(d.groupAgeSec)], ['מאזין (heartbeat)', ago(d.hbAgeSec)], ['מזהה', d.id]]
+  const kv = $('pkv'); kv.textContent = ''
+  for (const [k, v] of rows) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = String(v); kv.append(dt, dd) }
+  const pa = $('pa'); pa.textContent = ''
+  const zb = document.createElement('button'); zb.type = 'button'; zb.textContent = '🔍 זום'; zb.onclick = () => zoomInto(b); pa.append(zb)
+}
+function openPanel (id) { selected = id; fillPanel(id); $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false'); wake() }
+function closePanel () { selected = null; $('panel').classList.remove('open'); $('panel').setAttribute('aria-hidden', 'true'); wake() }
+function zoomInto (b) { host.zoomTo({ x: b.x - b.r * 2.2, y: b.y - b.r * 2.2, w: b.r * 4.4, h: b.r * 4.4 }, reduce ? 0 : 520) }
+
+let downAt = 0; let downPos = null; let lastTap = { t: 0, id: null }
+cv.addEventListener('pointerdown', e => {
+  const b = hit(e.offsetX, e.offsetY); downAt = performance.now(); downPos = [e.offsetX, e.offsetY]
+  if (b) { drag = b; cv.setPointerCapture(e.pointerId); b.vx = b.vy = 0 }
+})
+cv.addEventListener('pointermove', e => {
+  if (drag) { drag.x = e.offsetX; drag.y = e.offsetY; showTip(null); wake(); return }
+  const b = hit(e.offsetX, e.offsetY); if (b !== hover) { hover = b; cv.style.cursor = b ? 'pointer' : ''; wake() }
+  showTip(e.pointerType === 'mouse' ? b : null, e.offsetX, e.offsetY)
+})
+cv.addEventListener('pointerleave', () => { hover = null; showTip(null); wake() })
+cv.addEventListener('pointerup', e => {
+  const moved = downPos && Math.hypot(e.offsetX - downPos[0], e.offsetY - downPos[1]) > 6
+  const b = drag; drag = null; wake()
+  if (moved || !b) { if (!b && !moved && selected) closePanel(); return }
+  const now = performance.now()
+  if (lastTap.id === b.g.id && now - lastTap.t < 320) { lastTap = { t: 0, id: null }; zoomInto(b); openPanel(b.g.id); return }
+  lastTap = { t: now, id: b.g.id }; openPanel(b.g.id)
+})
+$('px').onclick = closePanel
+addEventListener('keydown', e => { if (e.key === 'Escape' && selected) { closePanel(); e.stopPropagation() } })
+for (const btn of document.querySelectorAll('[data-view]')) btn.onclick = () => {
+  view = btn.dataset.view; for (const x of document.querySelectorAll('[data-view]')) x.setAttribute('aria-pressed', String(x === btn))
+  retarget(); wake()
+}
+$('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); wake() })
+setTimeout(() => { $('hint').style.opacity = '0' }, 7000)
+
+// ---- host + bus
+const host = connect()
+host.on('init', c => { document.documentElement.dataset.theme = c.theme === 'light' ? 'light' : 'dark'; wake() })
+host.on('visibility', v => { visible = !!v.visible; if (visible) wake() })
+host.on('resize', () => resize())
+host.on('bus', on => { $('ld').classList.toggle('on', !!on); if (on) host.requestSnapshot('genies') })
+addEventListener('resize', resize)
+resize()
+const ctx = await host.ready
+document.documentElement.dataset.theme = ctx.theme === 'light' ? 'light' : 'dark'
+visible = ctx.visible !== false
+$('ld').classList.toggle('on', !!ctx.bus)
+host.setTitle('🫧 הג׳ינים של תמי')
+host.subscribe('genies', m => {
+  if (!m || m.v !== 1) return
+  if (m.t === 'snapshot') applySnapshot(m); else if (m.t === 'delta') applyDelta(m)
+})
+host.requestSnapshot('genies')
+window.__genies = { get count () { return B.size }, get view () { return view }, get running () { return running }, applySnapshot, applyDelta }
+wake()
+</script>
+</body>
+</html>
