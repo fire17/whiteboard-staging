@@ -1129,6 +1129,9 @@ body:has(.popover.sheet) .toasts { bottom: auto; top: calc(70px + var(--sat)); }
 /* cycle 6 [portal]: a board inside a portal (?embed=1) is chrome-less — no badge, toasts, tips, banners; a status dot only */
 html.embed .rel-badge, html.embed .rel-panel, html.embed .toasts, html.embed .tip-bubble, html.embed .acl-banner, html.embed .view-badge { display: none !important; }
 html.embed body { background: #fff; }
+/* [seamless] frame:'none' portal: the inner board has no background, no chrome; the host board shows through */
+html.embed.seamless, html.embed.seamless body, html.seamless .board, html.seamless .board.bg-dark { background: transparent !important; }
+html.seamless .cv-bg, html.seamless .embed-dot, html.seamless .empty-hint, html.seamless .minimap { display: none !important; }
 .board.embed-mode .stage { cursor: default; }
 .board.embed-mode.portal-live .stage { cursor: crosshair; }
 .board.embed-mode.portal-live[data-tool="eraser"] .stage { cursor: cell; }
