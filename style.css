@@ -1050,7 +1050,7 @@ button[title] { -webkit-touch-callout: none; }
 /* 2. phones: fourteen controls shared 372px, so each tool was only 26-32px wide. Layers, image, link and scenes
       move out of the bar on phones; they stay one tap away in the ⋯ menu, where all four already live. */
 @media (max-width: 600px) {
-  .toolbar .layers-btn, .toolbar .image-btn, .toolbar .link-btn, .toolbar .scenes-btn { display: none !important; }
+  .toolbar .layers-btn, .toolbar .image-btn, .toolbar .link-btn, .toolbar .scenes-btn { display: none !important; } /* [editor-tools] phones: layers moves to the top bar (.layers-top), see below */
   .toasts { bottom: calc(140px + var(--sab)); }
 }
 /* 3. touch: every icon button gets a 44px target */
@@ -1147,3 +1147,11 @@ html.seamless .cv-bg, html.seamless .embed-dot, html.seamless .empty-hint, html.
 .portal-crumb:hover, .portal-crumb:focus-visible { background: #7c3aed; }
 .topbar .tb-start + .portal-crumb { align-self: center; margin-inline-end: auto; }
 @media (max-width: 600px) { .portal-crumb { max-width: 32vw; padding: 0 8px; font-size: 13px; } }
+
+/* ------------------------------------------------------------ [editor-tools] lane Z (Tami ACE35E43): a findable layers button */
+.toolbar .layers-btn { width: auto; min-width: var(--tool); padding: 0 10px; gap: 6px; }
+.toolbar .layers-btn .lyr-lbl { font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+@media (max-width: 1179px) { .toolbar .layers-btn .lyr-lbl { display: none; } .toolbar .layers-btn { padding: 0; width: var(--tool); } }
+.zoom-pill .layers-top { display: none; position: relative; }
+@media (max-width: 600px) { .zoom-pill .layers-top { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; } }
+.board.view-only .zoom-pill .layers-top { display: none !important; }
