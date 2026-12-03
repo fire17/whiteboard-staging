@@ -539,17 +539,17 @@ function onData (d) {
   }
   if (d.t === 'delta') {
     stats.deltas++
-    const before = ui.conv ? (state.msgs[ui.conv] || []).length : 0
+    const beforeIds = new Set(ui.conv ? (state.msgs[ui.conv] || []).map(m => m.id) : [])
     const wasBottom = nearBottom()
     const ch = C.applyDelta(state, d)
     if (ui.conv && ch.removed.has(ui.conv)) ui.conv = null
     if (ui.conv && ch.msgs.has(ui.conv)) {
-      const after = (state.msgs[ui.conv] || []).length
-      const added = (state.msgs[ui.conv] || []).slice(before).filter(m => m.from !== C.ME).length
+      // Arrival is identity-based, not a suffix of timestamp order: delayed messages may sort in the middle.
+      const added = (state.msgs[ui.conv] || []).filter(m => !beforeIds.has(m.id) && m.from !== C.ME).length
       const conv = convOf(ui.conv)
       if (conv && conv.unread && document.visibilityState === 'visible' && (app.dataset.pane === 'thread' || !NARROW.matches)) { conv.unread = 0 }
       renderThread({ keep: wasBottom ? 'bottom' : 'auto' })
-      if (!wasBottom && after > before && added) { ui.newCount += added; updateToBot() }
+      if (!wasBottom && added) { ui.newCount += added; updateToBot() }
     } else if (ui.conv && ch.session.size) { const conv = convOf(ui.conv); if (conv) renderHead(conv) }
     if (ui.drawer && ch.session.size) renderDrawer()
     scheduleList()
