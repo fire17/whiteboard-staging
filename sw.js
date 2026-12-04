@@ -13,7 +13,7 @@
  *                activates immediately (skipWaiting + clients.claim) instead of waiting for every tab to close.
  */
 
-const CACHE_VERSION = 'pages-20261204T015140221Z';
+const CACHE_VERSION = 'pages-20261204T041934587Z';
 const CACHE = `swhiteboard-shell-${CACHE_VERSION}`;
 const CACHE_PREFIX = 'swhiteboard-shell-';
 
@@ -32,7 +32,8 @@ const SHELL = [
   '/icons/favicon-16.png',
 ];
 
-const NEVER_CACHE = [/^\/yjs(\/|$)/, /^\/signal(\/|$)/, /^\/healthz$/, /^\/api(\/|$)/];
+// [linux] /vendor/unkernel/* (the Alpine image, read with Range requests) is never cached or precached by the worker
+const NEVER_CACHE = [/^\/yjs(\/|$)/, /^\/signal(\/|$)/, /^\/healthz$/, /^\/api(\/|$)/, /^\/vendor\/unkernel\//];
 const NAV_TIMEOUT_MS = 3500;
 
 self.addEventListener('install', (event) => {

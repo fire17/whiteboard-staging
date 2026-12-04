@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/css/xterm.css" integrity="sha384-n2n7twoohnW+d3myBKaUgl7DSiwidw6MkQy9oesGzkPpMjejKRR3XlnD+5yCdtBD" crossorigin="anonymous">
+<script type="importmap">
+{ "integrity": {
+    "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/lib/xterm.mjs": "sha384-8Xik+BkzF4UFDtZa8HkUiQ0FE/Xl+03xMuv69uQB3ichDzm8dWs4kPRihQxSZDiY",
+    "https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.11.0/lib/addon-fit.mjs": "sha384-0/1EW6dUPoaun7dgdlOtb5Wk8x5UQRW6hYM3ihuCCnaA2Xd4HwMFcn378RpxmoAc",
+    "https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261130-3ef745b/dist/web.mjs": "sha384-0iqfAZcXRPzebGj84ZFbixV/5wwbt0OObQJgFqTnglhsJIzznueNmJneJZNkmlXh",
+    "https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261130-3ef745b/dist/_chunks/core.mjs": "sha384-7Sp1TaGbs8wGQWNHFaaHqoOykvwYuxNDRRJTbbumEdBnPCsgyANTeM3AxX27TWLZ",
+    "https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261130-3ef745b/dist/_chunks/client.mjs": "sha384-hAzGaMPFBlniTaUJ5w7ufRokMtaiLHj8P9gJHNomGVe0uC0A9edcOU8We6C2UpBc",
+    "https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261130-3ef745b/dist/_chunks/rolldown-runtime.mjs": "sha384-/p1rAa/Yxb24ymLcCjPwL5sS4da3S3XjjWIi93seE3NcpuspOtBxgEa0fkO1I9dX"
+} }
+</script>
+<style>
+  :root { --bg: #0d1021; --bar: #151938; --fg: #e8eaff; --dim: #9aa0c4; --acc: #8b5cf6; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  main { position: absolute; inset: 0; display: grid; grid-template-rows: 36px 1fr; }
+  header { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; background: var(--bar); border-bottom: 1px solid rgba(139,92,246,.25); user-select: none; -webkit-user-select: none; min-width: 0; }
+  .logo { font-weight: 650; letter-spacing: .2px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); transition: background .25s, box-shadow .25s; flex: none; }
+  .dot.run { background: var(--ok); box-shadow: 0 0 0 3px rgba(34,197,94,.18); }
+  .dot.boot { background: var(--warn); animation: pulse 1s ease-in-out infinite; }
+  .dot.stop { background: var(--bad); }
+  @keyframes pulse { 50% { opacity: .35 } }
+  #status { color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  #hint { color: #86efac; font-size: 11.5px; white-space: nowrap; opacity: 0; transition: opacity .2s; }
+  body.focused #hint { opacity: .9; }
+  header button { all: unset; cursor: pointer; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--dim); font-size: 15px; flex: none; }
+  header button:hover, header button:focus-visible { background: rgba(139,92,246,.22); color: var(--fg); }
+  header button:disabled { opacity: .35; cursor: default; background: none; }
+  #term { position: relative; padding: 6px 4px 4px 8px; min-height: 0; }
+  #term .xterm { height: 100%; }
+  #term.inert { cursor: pointer; }
+  .focus-ring { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s; z-index: 5; }
+  body.focused .focus-ring { box-shadow: inset 0 0 0 2px rgba(34,197,94,.65); }
+  /* boot overlay: a real progress animation driven by the kernel's onProgress stages (plus a gentle creep in between) */
+  #boot { position: absolute; inset: 36px 0 0 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #1a1f47 0%, var(--bg) 70%); transition: opacity .35s ease; z-index: 6; }
+  #boot.gone { opacity: 0; pointer-events: none; }
+  .bootbox { width: min(380px, 84%); text-align: center; }
+  .penguin { font-size: 42px; display: inline-block; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-5px) } }
+  .stage { margin: 10px 0 12px; color: var(--dim); font-size: 12.5px; min-height: 1.4em; }
+  .bar { height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7c3aed, #22c55e); border-radius: 6px; transition: width .35s cubic-bezier(.2,.9,.3,1); }
+  .note { margin-top: 12px; color: var(--dim); font-size: 12px; }
+  .note a { color: #b4a2ff; }
+  .err { color: #fca5a5; }
+  body.unsupported .bar { display: none; }
+  body.unsupported .stage { color: var(--fg); font-size: 14px; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .penguin, .dot.boot { animation: none } .bar i { transition: none } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="logo"><span class="dot" id="dot"></span><span id="distro">Linux</span></span>
+    <span id="status">…</span>
+    <span id="hint">Esc · back to the board</span>
+    <button id="power" type="button" title="Power off · כיבוי" aria-label="Power off">⏻</button>
+    <button id="restart" type="button" title="Restart (fresh boot) · הפעלה מחדש" aria-label="Restart">⟲</button>
+    <button id="zoom" type="button" title="Fit on screen · התאמה למסך" aria-label="Fit on screen">⤢</button>
+    <button id="info" type="button" title="Licenses &amp; source · רישיונות וקוד מקור" aria-label="Licenses">ⓘ</button>
+  </header>
+  <div id="term" class="inert"><div class="focus-ring"></div></div>
+</main>
+<div id="boot"><div class="bootbox">
+  <div class="penguin">🐧</div>
+  <div class="stage" id="stage">Starting…</div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="note" id="note"></div>
+</div></div>
+<script type="module">
+// [linux] the terminal card (cycle 7 Phase 1): real Linux (unkernel: Linux 7.3 in wasm + Alpine 3.24) running in a Web
+// Worker under THIS page, rendered with xterm.js. One VM per card per tab; the board's keepAlive lifecycle never reloads it
+// (app-cards.js: a keepAlive frame is never unloaded; embeds.js pauseOutside skips apps; unmount parks instead of blanking).
+//   * private per device: every viewer boots their own machine; nothing is shared and nothing writes to the board
+//   * network OFF (no `net` given to createKernel -> no network device in the guest)
+//   * the kernel wasm is fetched by us and checked against the pinned sha256 before it runs (the SDK is SRI-pinned above)
+//   * warm start: an idle snapshot (gzip) in IndexedDB per board+card, restored on the next open (fingerprinted to the
+//     kernel + image + memory; any mismatch or failure = a normal cold boot, never a blank card)
+//   * focus: a tap / click on the live card enters the terminal (keys stay in this frame, so the board's shortcuts are
+//     suspended). Esc at the shell prompt, Esc Esc inside a full-screen program (vim, less, top get a single Esc),
+//     Ctrl+. / ⌘. or a tap outside the card returns to the board.
+import { connect } from '/apps/_host.js'
+
+const V = '0.3.0-261130-3ef745b'
+const CDN = `https://cdn.jsdelivr.net/npm/unkernel@${V}/dist/`
+const KERNEL_SHA256 = 'a0a4efd7c0d321fab7fb1d287659550586fc7aad0cd41c645fe0e3f090ba12ab'
+const XTERM = 'https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/lib/xterm.mjs'
+const FIT = 'https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.11.0/lib/addon-fit.mjs'
+const IMAGE = { url: new URL('/vendor/unkernel/alpine.erofs', location.href).href, sha256: 'b7f5c84d35dbcb999a8b59e57928fc3411e5f153d7cbf8422dd8efee60da15af', id: 'alpine-3.24.4-1126495fedd7c694' }
+const LICENSES = '/vendor/unkernel/THIRD-PARTY.html'
+const $ = id => document.getElementById(id)
+const q = new URLSearchParams(location.search)
+const isPhone = (() => { try { const small = Math.min(screen.width, screen.height) < 820; return small && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)) } catch { return false } })()
+const MEM = q.get('mem') ? Math.max(64, Math.min(1024, +q.get('mem') || 256)) : (isPhone ? 160 : 256) // phones: 128-192 MiB (Phase 0 findings)
+const S = window.__linux = { state: 'init', boots: 0, cold: null, warm: null, restored: false, mem: MEM, guestMem: null, snapshots: 0, snapBytes: 0, focused: false, errors: [], timings: {}, kernelVerified: false, support: null, vis: null, ctx: null }
+const t0 = performance.now(); const ms = () => Math.round(performance.now() - t0)
+const host = connect()
+
+// ---------------------------------------------------------------- status + boot animation
+const STAGES = { load: [4, 'Loading the terminal…'], verify: [10, 'Checking the kernel…'], compile: [18, 'Loading the Linux kernel…'], worker: [26, 'Starting the CPU…'], download: [38, 'Reading Alpine Linux…'], compiled: [62, 'Kernel ready'], restore: [70, 'Waking up where you left off…'], start: [86, 'Booting Linux…'] }
+let pct = 0; let creep = 0
+function setStage (stage, text) { const s = STAGES[stage]; if (s && s[0] > pct) pct = s[0]; paintBar(); $('stage').textContent = text || (s && s[1]) || stage }
+function paintBar () { $('barfill').style.width = Math.min(100, pct) + '%' }
+function startCreep () { clearInterval(creep); creep = setInterval(() => { if (pct < 94) { pct += (94 - pct) * 0.04; paintBar() } }, 120) } // never stalls visually between real stages
+function status (state, text) { S.state = state; $('dot').className = 'dot ' + ({ running: 'run', booting: 'boot', stopped: 'stop', error: 'stop' }[state] || ''); $('status').textContent = text }
+function bootOverlay (on) { $('boot').classList.toggle('gone', !on); if (!on) clearInterval(creep) }
+setStage('load')
+
+// ---------------------------------------------------------------- unsupported browsers: decide BEFORE downloading anything
+function unsupported (problems) {
+  document.body.classList.add('unsupported')
+  status('error', 'needs a newer browser')
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  $('stage').textContent = ios ? 'Linux needs iOS 27 or newer' : 'Linux needs a newer browser'
+  $('note').innerHTML = (ios ? 'Update to iOS 27 (Safari 27), then reopen the board — or open it on a computer.' : 'It needs WebAssembly JSPI: Chrome / Edge 137+, Firefox 153+ or Safari 27+ — or open the board on a computer.') +
+    '<br><span style="opacity:.7">' + (problems || []).map(p => String(p).replace(/[<>&]/g, '')).join(' · ') + '</span>'
+  document.querySelector('.penguin').style.animation = 'none'
+  ;['power', 'restart'].forEach(id => { $(id).disabled = true })
+  S.state = 'unsupported'; clearInterval(creep)
+}
+const hasJspi = typeof WebAssembly === 'object' && typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function'
+
+// ---------------------------------------------------------------- snapshots in IndexedDB (gzip; per board + card)
+const DB = 'swb-linux'; const STORE = 'snap'
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })
+async function idbGet (k) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction(STORE).objectStore(STORE).get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error) }) }
+async function idbPut (k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error) }) }
+async function idbDel (k) { try { const db = await idb(); await new Promise(res => { const t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).delete(k); t.oncomplete = res; t.onerror = res }) } catch {} }
+const gz = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
+const gunz = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+const FP = `${V}|${IMAGE.sha256}|${MEM}` // a snapshot only restores into the same kernel build, image and memory size
+let snapKey = null
+
+// ---------------------------------------------------------------- the terminal
+let term = null; let fit = null
+let mod = null; let kernel = null; let vm = null; let pty = null; let sid = null; let reader = null
+let held = [] // keystrokes typed while a snapshot is being taken: delivered right after it (never lost)
+const send = d => { S.sent = (S.sent || 0) + 1; if (!pty) S.noPty = (S.noPty || 0) + 1; if (pty) pty.write(d).catch(e => { S.errors.push('write: ' + String(e && e.message || e).slice(0, 120)) }) }
+const flushHeld = () => { const h = held; held = []; for (const d of h) send(d) }
+let dirty = false; let lastInput = 0; let snapTimer = 0; let snapping = false; let lastSnap = 0
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('')
+let fitT = 0
+const refit = () => { clearTimeout(fitT); fitT = setTimeout(() => { try { fit && fit.fit() } catch {} }, 60) } // debounced: a zoom step or a drag-resize reflows once
+
+async function loadTerminal () {
+  const [{ Terminal }, { FitAddon }] = await Promise.all([import(XTERM), import(FIT)])
+  term = new Terminal({ cursorBlink: true, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: isPhone ? 13 : 14, scrollback: 4000, allowProposedApi: false, convertEol: false, macOptionIsMeta: true,
+    theme: { background: '#0d1021', foreground: '#e8eaff', cursor: '#a78bfa', selectionBackground: 'rgba(139,92,246,.35)', black: '#1b1e3a', brightBlack: '#5b6194' } })
+  fit = new FitAddon(); term.loadAddon(fit)
+  term.open($('term'))
+  try { fit.fit() } catch {}
+  new ResizeObserver(refit).observe($('term'))
+  term.onData(d => { S.inputs = (S.inputs || 0) + 1; lastInput = performance.now(); dirty = true; if (snapping) { held.push(d); S.heldKeys = (S.heldKeys || 0) + 1; return } send(d) })
+  term.onResize(({ cols, rows }) => { S.size = { cols, rows }; pushSize() })
+  term.textarea && term.textarea.addEventListener('focus', () => { if (!S.focused) setFocused(true) })
+  let lastEsc = 0
+  term.attachCustomKeyEventHandler(e => {
+    if (e.type === 'keyup' && e.__swbReset) return false // our own key-state reset (see clearKeys): never refocus / never sent
+    if (e.type !== 'keydown') return true
+    // back to the board: Ctrl+. / ⌘. always; Esc at the shell prompt; Esc Esc inside a full-screen program (vim needs Esc)
+    if (e.key === '.' && (e.ctrlKey || e.metaKey)) { leave(); return false }
+    if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      const alt = term.buffer.active.type === 'alternate'
+      const now = performance.now(); const twice = now - lastEsc < 500; lastEsc = now
+      if (!alt || twice) { leave(); return false }
+      return true
+    }
+    // copy: Ctrl/⌘+C (or Ctrl+Shift+C) with a selection copies; without one ^C goes to the guest (SIGINT)
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'c' || e.key === 'C') && term.hasSelection()) { copySel(); return false }
+    // paste: let the browser fire its own paste event (xterm turns it into input); never send ^V
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'v' || e.key === 'V')) return false
+    return true
+  })
+  S.size = { cols: term.cols, rows: term.rows }
+}
+function copySel () {
+  const t = term.getSelection(); S.copied = t
+  try { navigator.clipboard && navigator.clipboard.writeText(t).catch(() => fallbackCopy(t)) } catch { fallbackCopy(t) }
+}
+function fallbackCopy (t) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.append(a); a.select(); try { document.execCommand('copy') } catch {} a.remove(); term.focus() }
+// devtools / tests: the guest's boot id + uptime (proves "same machine, still running"), and the screen as text
+const dec = new TextDecoder()
+const txt = v => typeof v === 'string' ? v : v ? dec.decode(v) : ''
+S.probe = async () => { if (!vm) return null; const r = await vm.exec('cat', ['/proc/sys/kernel/random/boot_id', '/proc/uptime']); const [id, up] = txt(r.stdout).trim().split('\n'); return { bootId: id, uptime: parseFloat(up) } }
+S.term = () => term
+S.snapNow = () => snapshotNow('first') // devtools / tests: take a warm-start snapshot now
+// the visible screen as text (tests / devtools): the last n lines of the active buffer
+S.screen = (n = 60) => { if (!term) return ''; const b = term.buffer.active; const out = []; for (let i = Math.max(0, b.length - n); i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)) } return out.join('\n') }
+
+// pty resizes are async (a vsock round trip): send them one at a time and always end on xterm's CURRENT size, so a burst of
+// relayouts (zoom steps, a drag-resize) can never leave the guest on a stale size
+let sizing = false; let sentSize = ''
+async function pushSize () {
+  if (sizing || !pty || !term) return
+  sizing = true
+  try {
+    for (let i = 0; i < 8; i++) {
+      const want = `${term.cols}x${term.rows}`
+      if (want === sentSize || !pty) break
+      try { await pty.resize(term.cols, term.rows); sentSize = want } catch { break }
+    }
+  } finally { sizing = false }
+  S.ptySize = sentSize
+  // settle: re-assert the final size once things are quiet (a resize racing the guest's own tty setup can be lost)
+  clearTimeout(settleT); settleT = setTimeout(async () => { if (!pty || !term) return; try { await pty.resize(term.cols, term.rows); sentSize = `${term.cols}x${term.rows}`; S.ptySize = sentSize; S.ptySettled = (S.ptySettled || 0) + 1 } catch {} }, 350)
+}
+let settleT = 0
+async function attachPty (p) {
+  pty = p; sid = p.sessionId || sid
+  if (reader) { try { reader.cancel() } catch {} }
+  const rd = reader = p.output.getReader()
+  ;(async () => { for (;;) { let r; try { r = await rd.read() } catch { break } if (r.done) break; S.outChunks = (S.outChunks || 0) + 1; term.write(r.value); dirty = true } if (rd === reader && S.state === 'running') shellEnded() })()
+  try { fit.fit() } catch {}
+  sentSize = ''; pushSize()
+}
+async function shellEnded () {
+  // the user typed `exit`: give them a fresh shell on the same machine (never a blank card)
+  if (!vm || S.state !== 'running') return
+  term.write('\r\n\x1b[2m[shell exited — a new one starts]\x1b[0m\r\n')
+  try { await attachPty(await vm.spawn('sh', ['-l'], { cols: term.cols, rows: term.rows, detachable: true })) } catch (e) { fail(e) }
+}
+
+async function verifiedKernel () {
+  if (kernel) return kernel
+  setStage('verify')
+  const r = await fetch(CDN + 'unkernel.wasm', { mode: 'cors', credentials: 'omit' })
+  if (!r.ok) throw new Error(`kernel: HTTP ${r.status}`)
+  const buf = await r.arrayBuffer()
+  const got = hex(await crypto.subtle.digest('SHA-256', buf))
+  if (got !== KERNEL_SHA256) throw new Error(`kernel integrity check failed (sha256 ${got.slice(0, 12)}…)`)
+  S.kernelVerified = true
+  kernel = await WebAssembly.compile(buf) // compiled once; a restart reuses the verified module
+  return kernel
+}
+
+async function boot ({ fresh = false } = {}) {
+  status('booting', 'booting…'); bootOverlay(true); pct = 0; setStage('load'); startCreep(); $('note').innerHTML = noteHtml
+  ;['power', 'restart'].forEach(id => { $(id).disabled = true })
+  try {
+    if (!mod) mod = await import(CDN + 'web.mjs')
+    const sup = await mod.checkSupport()
+    S.support = sup
+    if (!sup.ok) return unsupported(sup.problems)
+    const tb = performance.now()
+    const kmod = await verifiedKernel()
+    S.timings.kernel = Math.round(performance.now() - tb)
+    // no `net`: the guest has no network device (Phase 1: network off)
+    const base = { kernel: kmod, distro: IMAGE.url, worker: true, memoryMiB: MEM, memoryFallbackMiB: [192, 160, 128].filter(x => x < MEM), consoleSize: { cols: term.cols, rows: term.rows },
+      log: m => { if (/error|fail/i.test(m)) S.errors.push(String(m).slice(0, 200)) },
+      onProgress: p => { if (p && p.stage) setStage(p.stage) } }
+    let saved = null
+    if (!fresh && snapKey) { try { saved = await idbGet(snapKey) } catch {} if (saved && saved.fp !== FP) { saved = null; await idbDel(snapKey) } }
+    if (saved) {
+      try {
+        setStage('restore')
+        const snap = mod.decodeSnapshot(await gunz(saved.gz))
+        vm = await mod.createKernel({ ...base, restore: snap })
+        sid = saved.sid
+        await attachPty(await vm.attach(sid))
+        S.restored = true; S.warm = Math.round(performance.now() - tb)
+      } catch (e) {
+        S.errors.push('restore: ' + String(e && e.message || e)); await idbDel(snapKey)
+        try { if (vm) vm.stop() } catch {}
+        vm = null; saved = null
+      }
+    }
+    if (!vm) {
+      setStage('start')
+      vm = await mod.createKernel(base)
+      await attachPty(await vm.spawn('sh', ['-l'], { cols: term.cols, rows: term.rows, detachable: true }))
+      S.restored = false; S.cold = Math.round(performance.now() - tb)
+    }
+    S.boots++; S.timings.ready = ms()
+    const me = vm
+    vm.exited.then(x => { if (vm === me && S.state !== 'stopped') { status('stopped', `Linux stopped (${(x && (x.kind || x.reason)) || 'exit'}) · ⟲ restart`); vm = null; pty = null; term.write('\r\n\x1b[33m[Linux stopped — ⟲ to start again]\x1b[0m\r\n'); $('restart').disabled = false; $('power').disabled = true } }).catch(() => {})
+    pct = 100; paintBar(); $('stage').textContent = 'Ready'
+    setTimeout(() => bootOverlay(false), 200)
+    $('distro').textContent = 'Alpine' // (vm.distro.name is the image URL, not a display name)
+    status('running', `${S.restored ? 'resumed' : 'running'} · ${MEM} MiB · offline · private to this device`)
+    ;['power', 'restart'].forEach(id => { $(id).disabled = false })
+    try { const r = await vm.exec('sh', ['-c', "free -m | awk 'NR==2{print $2}'"]); S.guestMem = +txt(r.stdout).trim() || null } catch (e) { S.errors.push('free: ' + String(e && e.message || e).slice(0, 120)) }
+    try { S.bootId = (await S.probe()).bootId } catch {}
+    host.setTitle('Linux · Alpine') // the board's tab already shows the 🐧 icon
+    if (!S.restored) scheduleSnapshot(2000) // first boot: save a warm start once the shell has settled
+  } catch (e) { fail(e) }
+}
+function fail (e) {
+  const msg = String(e && e.message || e)
+  S.errors.push(msg.slice(0, 300)); vm = null; pty = null
+  status('error', 'Linux could not start · ⟲ retry')
+  bootOverlay(true); clearInterval(creep); $('stage').innerHTML = '<span class="err">Linux could not start</span>'; $('note').textContent = msg.slice(0, 160)
+  $('restart').disabled = false
+}
+
+// idle snapshot: after the terminal has been quiet for a while, and when the card leaves the screen / the page hides —
+// only when something changed, and at most once per 15 s
+function scheduleSnapshot (delay = 4000) { clearTimeout(snapTimer); snapTimer = setTimeout(() => snapshotNow('idle'), delay) }
+async function snapshotNow (why) {
+  if (!vm || !snapKey || snapping || S.state !== 'running') return
+  if (why !== 'first' && S.snapshots > 0 && !dirty) return
+  if (why === 'idle' && performance.now() - lastInput < 2500) return scheduleSnapshot(3000)
+  if (why !== 'idle' && performance.now() - lastSnap < 15000 && S.snapshots > 0) return scheduleSnapshot(15000)
+  snapping = true; S.snapping = true
+  try {
+    let snap = null; let last = null
+    for (let tries = 0; tries < 8 && !snap && vm; tries++) { try { snap = await vm.snapshot() } catch (e) { last = e; await new Promise(r => setTimeout(r, 250)) } } // "vsock packets in flight" right after I/O: settle and retry
+    if (!snap) { S.snapMisses = (S.snapMisses || 0) + 1; S.lastSnapMiss = String(last && last.message || last).slice(0, 160); scheduleSnapshot(5000); return }
+    const raw = mod.encodeSnapshot(snap); const z = await gz(raw)
+    await idbPut(snapKey, { fp: FP, sid, gz: z, at: Date.now(), raw: raw.byteLength })
+    S.snapshots++; S.snapBytes = z.byteLength; dirty = false; lastSnap = performance.now()
+  } catch (e) { S.errors.push('snapshot: ' + String(e && e.message || e).slice(0, 160)) } finally { snapping = false; S.snapping = false; flushHeld() }
+}
+setInterval(() => { if (dirty && S.state === 'running' && performance.now() - lastInput > 8000) snapshotNow('idle') }, 10000)
+addEventListener('pagehide', () => { snapshotNow('hide') })
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snapshotNow('hide') })
+
+// ---------------------------------------------------------------- focus in / out of the board
+// Leaving with a key (Esc / Ctrl+.) sends that key's keyup to the BOARD, so xterm still believes a key is held and then
+// ignores text that arrives as input events (Android / IME keyboards, autocomplete, dictation): typing silently went
+// nowhere after the first Esc. A synthetic keyup on (re)entry clears that state.
+function clearKeys () { try { const ev = new KeyboardEvent('keyup', { key: 'Unidentified', bubbles: true }); ev.__swbReset = true; term.textarea.dispatchEvent(ev) } catch {} }
+function setFocused (on) {
+  S.focused = !!on; document.body.classList.toggle('focused', !!on); $('term').classList.toggle('inert', !on)
+  if (!term) return
+  if (on) { clearKeys(); term.focus() } else { try { term.blur() } catch {} }
+}
+function leave () { setFocused(false); host.exit() } // the host ends interact mode and gives the keyboard back to the board
+$('term').addEventListener('pointerdown', () => { if (!S.focused) setFocused(true) })
+window.addEventListener('blur', () => { if (S.focused) setFocused(false) }) // a tap outside the frame (the board) takes focus away
+
+// ---------------------------------------------------------------- the board
+host.on('live', on => setFocused(!!on))
+host.on('visibility', v => { S.vis = v; if (!v.visible) snapshotNow('hide') }) // keepAlive: off-screen keeps running; save a warm start
+host.on('init', c => { S.ctx = { role: c.role, readOnly: c.readOnly, live: c.live, w: c.w, h: c.h } })
+$('power').onclick = async () => {
+  if (!vm) return
+  const v = vm; vm = null; pty = null
+  status('stopped', 'powering off…'); $('power').disabled = true
+  try { await v.exec('poweroff', []) } catch {}
+  setTimeout(() => { try { v.stop() } catch {} status('stopped', 'off · ⟲ start'); $('restart').disabled = false; term.write('\r\n\x1b[2m[powered off — ⟲ to start]\x1b[0m\r\n') }, 600)
+  if (snapKey) idbDel(snapKey) // off means off: the next start is a fresh boot
+}
+$('restart').onclick = async () => { const v = vm; vm = null; pty = null; try { if (v) v.stop() } catch {} if (term) term.reset(); if (snapKey) await idbDel(snapKey); document.body.classList.remove('unsupported'); boot({ fresh: true }) }
+$('zoom').onclick = () => host.zoomTo()
+$('info').onclick = () => { window.open(LICENSES, '_blank', 'noopener') }
+const noteHtml = `Alpine Linux in your browser · <a href="${LICENSES}" target="_blank" rel="noopener">licenses &amp; source</a>`
+$('note').innerHTML = noteHtml
+
+if (!hasJspi) {
+  unsupported(['WebAssembly JSPI is not available in this browser'])
+} else {
+  try {
+    await loadTerminal()
+    const ctx = await Promise.race([host.ready, new Promise(r => setTimeout(() => r(null), host.framed ? 8000 : 0))])
+    const c = host.ctx || ctx // the LATEST context (an init update may have arrived after ready resolved)
+    if (c) S.ctx = { role: c.role, readOnly: c.readOnly, live: c.live, w: c.w, h: c.h }
+    snapKey = ctx ? `${ctx.code}:${ctx.id}` : 'LOCAL:standalone'
+    S.key = snapKey
+    boot()
+  } catch (e) { fail(e) }
+}
+</script>
+</body>
+</html>
