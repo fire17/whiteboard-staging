@@ -1155,3 +1155,32 @@ html.seamless .cv-bg, html.seamless .embed-dot, html.seamless .empty-hint, html.
 .zoom-pill .layers-top { display: none; position: relative; }
 @media (max-width: 600px) { .zoom-pill .layers-top { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; } }
 .board.view-only .zoom-pill .layers-top { display: none !important; }
+
+/* ------------------------------------------------------------ [library] My library + pairing */
+.lib-head { flex-wrap: wrap; row-gap: 8px; }
+.lib-head .lib-pair-btn { margin-inline-start: auto; }
+.lib-pair-btn { gap: 6px; }
+.lib-pair-btn .ic { width: 18px; height: 18px; }
+.empty-recent .lib-pair-btn { margin-top: 10px; margin-inline-start: 0; }
+.lib-hint { color: var(--dim); }
+.rc-how.created { color: #86efac; }
+.rc-how.visited { color: var(--dim); }
+.rc-thumb { position: relative; }
+.rc-else { position: absolute; top: 8px; inset-inline-start: 8px; padding: 2px 7px; border-radius: 8px; font-size: 12px; line-height: 18px; background: rgba(15, 16, 32, 0.78); color: #e2e8f0; }
+.lib-pair { display: flex; flex-direction: column; gap: 18px; }
+.lib-qr { position: relative; min-width: min(260px, 60vw); min-height: min(260px, 60vw); display: flex; align-items: center; justify-content: center; }
+.lib-qr .qr { width: min(260px, 60vw); }
+.lib-qr.expired .qr { opacity: 0.12; filter: blur(2px); }
+.lib-qr-wait { color: #475569; font-weight: 700; text-align: center; padding: 20px; }
+.lib-timer { color: var(--dim); }
+.lib-devs { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 12px; }
+.lib-devs:empty { display: none; }
+.lib-devs-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.lib-devs-h small { color: var(--dim); }
+.lib-dev-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.06); font-size: 18px; }
+.lib-revoke { flex: none; min-height: 40px; }
+@media (max-width: 700px) {
+  .lib-head h2 { font-size: 17px; }
+  .lib-head .lib-pair-btn { margin-inline-start: 0; width: 100%; justify-content: center; min-height: 44px; }
+  .lib-qr, .lib-qr .qr { min-width: 0; width: min(240px, 64vw); }
+}
